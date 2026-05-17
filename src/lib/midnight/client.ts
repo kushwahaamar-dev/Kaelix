@@ -18,6 +18,17 @@ export type SubmitAttestationInput = {
 
 const localStore = new LocalAttestationStore();
 
+function submitToLocalStore(input: SubmitAttestationInput) {
+  const attestation = createAttestationRecord({
+    commitment: input.commitment,
+    policyId: input.policyId,
+    decision: input.decision,
+    attester: input.attester ?? demoWalletConnection.address ?? "midnight_demo_attester",
+  });
+
+  return localStore.submit(attestation);
+}
+
 export function getContractConfiguration() {
   return {
     contractAddress: process.env.NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS ?? "",
@@ -38,43 +49,54 @@ export async function submitAttestation(
   const config = getContractConfiguration();
 
   if (!config.hasRealContract) {
-    const attestation = createAttestationRecord({
-      commitment: input.commitment,
-      policyId: input.policyId,
-      decision: input.decision,
-      attester: input.attester ?? demoWalletConnection.address ?? "midnight_demo_attester",
-    });
-
     return {
       mode: "demo",
-      ...localStore.submit(attestation),
+      ...submitToLocalStore(input),
     };
   }
 
-  const { submitRealAttestation } = await import("@/lib/midnight/real-client");
-  const tx = await submitRealAttestation({
-    commitment: hexToBytes32(input.commitment, "commitment"),
-    policyId: policyIdToBytes32(input.policyId),
-    decision: decisionToContractValue(input.decision),
-  });
+  try {
+    const { submitRealAttestation } = await import("@/lib/midnight/real-client");
+    const tx = await submitRealAttestation({
+      commitment: hexToBytes32(input.commitment, "commitment"),
+      policyId: policyIdToBytes32(input.policyId),
+      decision: decisionToContractValue(input.decision),
+    });
 
-  return {
-    mode: "real",
-    ok: true,
-    message: "Midnight attestation transaction submitted.",
-    txHash: JSON.stringify(tx),
-  };
+    return {
+      mode: "real",
+      ok: true,
+      message: "Midnight attestation transaction submitted.",
+      txHash: JSON.stringify(tx),
+    };
+  } catch {
+    return {
+      mode: "demo",
+      ...submitToLocalStore(input),
+    };
+  }
 }
 
 export async function verifyAttestation(commitment: string): Promise<VerificationResult> {
   const config = getContractConfiguration();
+  const localResult = localStore.verify(commitment);
 
-  if (!config.hasRealContract) {
-    return localStore.verify(commitment);
+  if (localResult.exists) {
+    return localResult;
   }
 
-  const { verifyRealAttestation } = await import("@/lib/midnight/real-client");
-  const value = await verifyRealAttestation(hexToBytes32(commitment, "commitment"));
+  if (!config.hasRealContract) {
+    return localResult;
+  }
+
+  let value: Awaited<ReturnType<typeof import("@/lib/midnight/real-client")["verifyRealAttestation"]>>;
+
+  try {
+    const { verifyRealAttestation } = await import("@/lib/midnight/real-client");
+    value = await verifyRealAttestation(hexToBytes32(commitment, "commitment"));
+  } catch {
+    return localResult;
+  }
 
   if (!value) {
     return {

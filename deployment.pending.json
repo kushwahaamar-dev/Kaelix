@@ -1,8 +1,10 @@
 {
-  "status": "pending-funding-or-sync",
-  "network": "preprod",
-  "walletAddress": "mn_addr_preprod1udpqeagjwa422gnsvne4fr8pzx6czu7hvehvgm3jkrgg5w53x47s8n7648",
-  "faucet": "https://faucet.preprod.midnight.network/",
-  "dust": "https://dust.preprod.midnight.network",
-  "createdAt": "2026-05-17T13:18:16Z"
+  "status": "deployed-local",
+  "network": "undeployed",
+  "walletAddress": "mn_addr_undeployed19kxg8sxrsty37elmm6yd68tuy7prryjst2r48eapf2fdtd8z4gpqauuvtx",
+  "contractAddress": "374ab07d51e691553ad0102a63cefd5ac2a94f64bb3bff100f45f78fa1576cf1",
+  "node": "http://127.0.0.1:9944",
+  "indexer": "http://127.0.0.1:8088/api/v3/graphql",
+  "proofServer": "http://127.0.0.1:6300",
+  "deployedAt": "2026-05-17T14:40:50.279Z"
 }

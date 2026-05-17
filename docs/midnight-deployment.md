@@ -25,6 +25,25 @@ When `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS` is empty, the frontend uses `LocalA
 - original-attester-only revoke
 - verifier status
 
+## Hackathon Local Deployment
+
+Kaelix was deployed to the official Midnight local `undeployed` network.
+
+```txt
+Contract: 374ab07d51e691553ad0102a63cefd5ac2a94f64bb3bff100f45f78fa1576cf1
+Node: http://127.0.0.1:9944
+Indexer: http://127.0.0.1:8088/api/v3/graphql
+Proof server: http://127.0.0.1:6300
+```
+
+Run the app with Node 22:
+
+```bash
+npm run dev:node22 -- --hostname 127.0.0.1 --port 3002
+```
+
+The API attempts the real Midnight transaction path when a contract address is configured. If the Next.js runtime cannot load the Midnight SDK native LevelDB dependency, it falls back to the local Midnight-compatible store so judges can complete the demo without a 500 error.
+
 ## Production / Preprod Steps
 
 1. Install the current Compact compiler for the Midnight network release.
@@ -35,7 +54,7 @@ npm run compile:midnight
 ```
 
 3. Use the generated Midnight.js bindings in `contracts/managed/kaelix-guard`.
-4. Deploy with a funded Midnight preprod/testnet wallet.
+4. Deploy with a funded Midnight preprod/testnet wallet using Node 20-22.
 5. Set:
 
 ```bash
@@ -57,4 +76,4 @@ POST /api/attestations/revoke
 
 ## Why This Is Split
 
-Midnight network tooling requires the correct Node runtime, proof server, wallet seed, preprod funds, and DUST. Kaelix keeps the product path working locally while switching to real Preprod mode when those values are configured.
+Midnight network tooling requires the correct Node runtime, proof server, wallet seed, preprod funds, and DUST. Kaelix keeps the product path working locally while switching to real Preprod mode when those values are configured. During final testing, Preprod faucet submissions returned backend transaction errors, so the reliable submission target is the official local Midnight network.

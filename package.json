@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "dev:node22": "npx -y -p node@22 node node_modules/next/dist/bin/next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -12,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "compile:midnight": "compact compile contracts/KaelixGuard.compact contracts/managed/kaelix-guard",
-    "deploy:midnight": "tsx scripts/midnight/deploy.ts",
+    "deploy:midnight": "npx -y -p node@22 -p tsx node --import tsx scripts/midnight/deploy.ts",
     "start-proof-server": "docker run -p 6300:6300 midnightntwrk/proof-server:8.0.3 midnight-proof-server -v"
   },
   "dependencies": {
