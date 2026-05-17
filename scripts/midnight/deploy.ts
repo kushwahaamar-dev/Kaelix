@@ -66,14 +66,22 @@ async function main() {
     import("./utils"),
   ]);
   const { createProviders, createWallet, loadCompiledContract } = midnightUtils;
+  console.log("Creating Midnight wallet from .env.local seed...");
   const walletContext = await createWallet(seed, config);
+  const address = walletContext.unshieldedKeystore.getBech32Address();
+  console.log(`Wallet address: ${address}`);
+  console.log("Wallet created. Waiting for Preprod sync...");
 
   try {
-    const state = await walletContext.wallet.waitForSyncedState();
-    const address = walletContext.unshieldedKeystore.getBech32Address();
+    const keepAlive = setInterval(() => undefined, 1000);
+    const state = await Promise.race([
+      walletContext.wallet.waitForSyncedState(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Wallet sync timed out after 120 seconds.")), 120_000),
+      ),
+    ]).finally(() => clearInterval(keepAlive));
     const balance = state.unshielded.balances[unshieldedToken().raw] ?? 0n;
 
-    console.log(`Wallet address: ${address}`);
     console.log(`Wallet balance: ${balance.toLocaleString()} tNight`);
 
     if (balance === 0n) {
@@ -87,8 +95,11 @@ async function main() {
       throw new Error("Deployment blocked until DUST is available.");
     }
 
+    console.log("Creating Midnight providers...");
     const providers = await createProviders(walletContext, config);
+    console.log("Loading compiled KaelixGuard contract...");
     const compiledContract = await loadCompiledContract(config);
+    console.log("Deploying contract transaction...");
     const deployed = await deployContract(providers as never, {
       compiledContract,
       privateStateId: "kaelixGuardState",
