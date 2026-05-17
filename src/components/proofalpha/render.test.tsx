@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AttestationCard } from "./AttestationCard";
 import { GuardCheckTable } from "./GuardCheckTable";
+import { ProofGenerationModal } from "./ProofGenerationModal";
 import { VerifierCard } from "./VerifierCard";
 import { approvedAttestation, conservativePolicy, revisedDecision } from "@/lib/mock/demo-data";
 
@@ -18,6 +19,15 @@ describe("Kaelix UI components", () => {
 
     expect(screen.getByText("Private fields revealed")).toBeInTheDocument();
     expect(screen.getByText("0")).toBeInTheDocument();
+  });
+
+  it("labels proof generation as a preview with an explicit close action", () => {
+    render(<ProofGenerationModal />);
+
+    fireEvent.click(screen.getByRole("button", { name: /preview proof generation/i }));
+
+    expect(screen.getByRole("dialog", { name: /private proof preview/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /close proof preview/i })).toBeInTheDocument();
   });
 
   it("renders public verifier status without wallet balances or strategy details", () => {
