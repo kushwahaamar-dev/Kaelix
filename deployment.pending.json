@@ -1,0 +1,8 @@
+{
+  "status": "pending-funding-or-sync",
+  "network": "preprod",
+  "walletAddress": "mn_addr_preprod1udpqeagjwa422gnsvne4fr8pzx6czu7hvehvgm3jkrgg5w53x47s8n7648",
+  "faucet": "https://faucet.preprod.midnight.network/",
+  "dust": "https://dust.preprod.midnight.network",
+  "createdAt": "2026-05-17T13:18:16Z"
+}
