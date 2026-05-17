@@ -35,6 +35,18 @@ References used:
 - [Next.js wallet connector guide](https://docs.midnight.network/guides/nextjs-wallet-connect.md)
 - [Proof server guide](https://docs.midnight.network/guides/run-proof-server.md)
 
+## Current Deployment Status
+
+Kaelix is deployed on the Midnight local `undeployed` network for the hackathon demo.
+
+- Contract address: `374ab07d51e691553ad0102a63cefd5ac2a94f64bb3bff100f45f78fa1576cf1`
+- Node: `http://127.0.0.1:9944`
+- Indexer: `http://127.0.0.1:8088/api/v3/graphql`
+- Proof server: `http://127.0.0.1:6300`
+- Local deployer wallet: funded with NIGHT and DUST
+
+The app tries the configured Midnight contract path first. If the Next.js runtime cannot load the Midnight SDK native LevelDB module, API routes fall back to the in-memory Midnight-compatible attestation store instead of breaking the demo. The Compact contract source, compiled artifacts, local deployment, and public contract address remain included.
+
 ## Problem
 
 - AI agents can take DeFi actions faster than humans can review them.
@@ -126,10 +138,10 @@ Rules:
 
 ```bash
 npm install
-npm run dev
+npm run dev:node22 -- --hostname 127.0.0.1 --port 3002
 ```
 
-Open `http://localhost:3000`.
+Open `http://127.0.0.1:3002`.
 
 Useful commands:
 
@@ -146,15 +158,15 @@ npm run build
 Copy `.env.example` to `.env.local`.
 
 ```bash
-NEXT_PUBLIC_MIDNIGHT_NETWORK=preprod
-NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS=
-MIDNIGHT_NETWORK=preprod
+NEXT_PUBLIC_MIDNIGHT_NETWORK=undeployed
+NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS=374ab07d51e691553ad0102a63cefd5ac2a94f64bb3bff100f45f78fa1576cf1
+MIDNIGHT_NETWORK=undeployed
 MIDNIGHT_WALLET_SEED=
 MIDNIGHT_ATTESTER_KEY_HEX=
 MIDNIGHT_PRIVATE_STATE_PASSWORD=replace-with-a-strong-local-password
-MIDNIGHT_NODE_URL=https://rpc.preprod.midnight.network
-MIDNIGHT_INDEXER_URL=https://indexer.preprod.midnight.network/api/v4/graphql
-MIDNIGHT_INDEXER_WS_URL=wss://indexer.preprod.midnight.network/api/v4/graphql/ws
+MIDNIGHT_NODE_URL=http://127.0.0.1:9944
+MIDNIGHT_INDEXER_URL=http://127.0.0.1:8088/api/v3/graphql
+MIDNIGHT_INDEXER_WS_URL=ws://127.0.0.1:8088/api/v3/graphql/ws
 MIDNIGHT_PROOF_SERVER_URL=http://127.0.0.1:6300
 ```
 
@@ -218,13 +230,27 @@ No OpenAI, Anthropic, Gemini, Pinecone, Supabase, or hosted database API key is 
 
 ## Midnight Deployment
 
+Local `undeployed` deployment:
+
+```bash
+git clone https://github.com/midnightntwrk/midnight-local-dev.git ../midnight-local-dev
+cd ../midnight-local-dev
+npm install
+docker compose -f standalone.yml up -d
+cd ../proofalpha-guard
+npm run compile:midnight
+npx -y -p node@22 -p tsx node --import tsx scripts/midnight/deploy.ts
+```
+
+Preprod deployment:
+
 ```bash
 npm run compile:midnight
 npm run start-proof-server
 npm run deploy:midnight
 ```
 
-Current local caveat: the Midnight SDK deployment path requires Node `20-22`. If your system is on Node `24`, switch Node before running `npm run deploy:midnight`.
+Runtime caveat: the Midnight SDK deployment and server-side transaction path currently require Node `20-22`. The demo app is run with Node `22.22.3`. Preprod faucet funding was attempted, but the faucet returned backend transaction submission errors during the final submission window, so the shipped contract address is from the official local Midnight network.
 
 ## Screenshots
 

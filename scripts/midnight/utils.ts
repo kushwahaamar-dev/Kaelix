@@ -2,6 +2,7 @@ import * as path from "node:path";
 import { Buffer } from "node:buffer";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WebSocket } from "ws";
+import { firstValueFrom, filter } from "rxjs";
 import { CompiledContract } from "@midnight-ntwrk/compact-js";
 import { httpClientProofProvider } from "@midnight-ntwrk/midnight-js-http-client-proof-provider";
 import { indexerPublicDataProvider } from "@midnight-ntwrk/midnight-js-indexer-public-data-provider";
@@ -46,9 +47,12 @@ export async function loadCompiledContract(config: MidnightScriptConfig = readMi
       [context.privateState, attesterKey] as const,
   };
 
-  return CompiledContract.make("kaelix-guard", kaelix.Contract as never)
-    .pipe(CompiledContract.withWitnesses(witnesses as never))
-    .pipe(CompiledContract.withCompiledFileAssets(zkConfigPath));
+  const contract = CompiledContract.withWitnesses(
+    CompiledContract.make("kaelix-guard", kaelix.Contract as never),
+    witnesses as never,
+  );
+
+  return CompiledContract.withCompiledFileAssets(contract, zkConfigPath);
 }
 
 export function deriveKeys(seed: string) {
@@ -115,8 +119,13 @@ export async function createWallet(seed: string, config: MidnightScriptConfig = 
     unshielded: () => unshieldedWallet,
     dust: () => dustWallet,
   });
+  await wallet.start(shieldedSecretKeys, dustSecretKey);
 
   return { wallet, shieldedSecretKeys, dustSecretKey, unshieldedKeystore };
+}
+
+export function waitForSyncedWalletState(walletContext: Awaited<ReturnType<typeof createWallet>>) {
+  return firstValueFrom(walletContext.wallet.state().pipe(filter((state) => state.isSynced)));
 }
 
 type SignableOffer = {
@@ -184,7 +193,7 @@ export async function createProviders(
   walletContext: Awaited<ReturnType<typeof createWallet>>,
   config: MidnightScriptConfig = readMidnightConfig(),
 ) {
-  const state = await walletContext.wallet.waitForSyncedState();
+  const state = await waitForSyncedWalletState(walletContext);
   const walletProvider = {
     getCoinPublicKey: () => state.shielded.coinPublicKey.toHexString(),
     getEncryptionPublicKey: () => state.shielded.encryptionPublicKey.toHexString(),

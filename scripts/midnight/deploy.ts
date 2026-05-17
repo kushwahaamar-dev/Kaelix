@@ -65,19 +65,23 @@ async function main() {
     import("@midnight-ntwrk/ledger-v8"),
     import("./utils"),
   ]);
-  const { createProviders, createWallet, loadCompiledContract } = midnightUtils;
+  const { createProviders, createWallet, loadCompiledContract, waitForSyncedWalletState } = midnightUtils;
   console.log("Creating Midnight wallet from .env.local seed...");
   const walletContext = await createWallet(seed, config);
   const address = walletContext.unshieldedKeystore.getBech32Address();
   console.log(`Wallet address: ${address}`);
-  console.log("Wallet created. Waiting for Preprod sync...");
+  console.log(`Wallet created. Waiting for ${config.network} sync...`);
 
   try {
+    const syncTimeoutMs = Number(process.env.MIDNIGHT_WALLET_SYNC_TIMEOUT_MS ?? "600000");
     const keepAlive = setInterval(() => undefined, 1000);
     const state = await Promise.race([
-      walletContext.wallet.waitForSyncedState(),
+      waitForSyncedWalletState(walletContext),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Wallet sync timed out after 120 seconds.")), 120_000),
+        setTimeout(
+          () => reject(new Error(`Wallet sync timed out after ${Math.round(syncTimeoutMs / 1000)} seconds.`)),
+          syncTimeoutMs,
+        ),
       ),
     ]).finally(() => clearInterval(keepAlive));
     const balance = state.unshielded.balances[unshieldedToken().raw] ?? 0n;

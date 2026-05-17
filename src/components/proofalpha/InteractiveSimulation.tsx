@@ -83,7 +83,7 @@ export function InteractiveSimulation() {
         message:
           result.mode === "real"
             ? "Submitted to Midnight contract."
-            : "Submitted to local fallback store. Configure a contract address for Preprod mode.",
+            : "Submitted to local Midnight-compatible store.",
       });
     } catch (error) {
       setSubmitState({
