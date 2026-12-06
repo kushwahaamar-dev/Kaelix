@@ -4,7 +4,7 @@ Kaelix ships with an explicit local mode and a Compact contract source file. It 
 
 ## Contract
 
-Source: `src/contracts/KaelixGuard.compact`
+Source: `contracts/KaelixGuard.compact`
 
 Public state:
 

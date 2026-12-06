@@ -23,7 +23,7 @@ import {
   PublicKey,
   UnshieldedWallet,
 } from "@midnight-ntwrk/wallet-sdk-unshielded-wallet";
-import { hexToBytes32 } from "./bytes";
+import { hexToBytes32 } from "../../src/lib/midnight/bytes";
 import { readMidnightConfig, type MidnightScriptConfig } from "./config";
 
 globalThis.WebSocket = WebSocket as unknown as typeof globalThis.WebSocket;

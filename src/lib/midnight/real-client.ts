@@ -1,3 +1,6 @@
+import * as path from "node:path";
+import { pathToFileURL } from "node:url";
+
 type RealClientConfig = {
   contractAddress: string;
   network: "preprod" | "undeployed";
@@ -8,6 +11,11 @@ type RealClientConfig = {
   privateStatePassword: string;
   node: string;
   walletSeed?: string;
+};
+
+type CircuitCallTx = {
+  submitAttestation(commitment: Uint8Array, policyId: Uint8Array, decision: number): Promise<unknown>;
+  revokeAttestation(commitment: Uint8Array): Promise<unknown>;
 };
 
 function assertSupportedNodeRuntime() {
@@ -56,21 +64,9 @@ function readRealClientConfig({ requireWallet }: { requireWallet: boolean }): Re
   };
 }
 
-export async function submitRealAttestation({
-  commitment,
-  policyId,
-  decision,
-}: {
-  commitment: Uint8Array;
-  policyId: Uint8Array;
-  decision: number;
-}) {
+async function withCircuitCallTx<T>(fn: (callTx: CircuitCallTx) => Promise<T>): Promise<T> {
   const config = readRealClientConfig({ requireWallet: true });
-  const walletSeed = config.walletSeed;
-
-  if (!walletSeed) {
-    throw new Error("MIDNIGHT_WALLET_SEED is required for server-side Midnight transactions.");
-  }
+  const walletSeed = config.walletSeed!;
 
   assertSupportedNodeRuntime();
   const [{ createCircuitCallTxInterface }, { createProviders, createWallet, loadCompiledContract }] =
@@ -88,12 +84,24 @@ export async function submitRealAttestation({
       compiledContract as never,
       config.contractAddress,
       "kaelixGuardState",
-    );
+    ) as unknown as CircuitCallTx;
 
-    return callTx.submitAttestation(commitment, policyId, decision);
+    return await fn(callTx);
   } finally {
     await walletContext.wallet.stop();
   }
+}
+
+export async function submitRealAttestation({
+  commitment,
+  policyId,
+  decision,
+}: {
+  commitment: Uint8Array;
+  policyId: Uint8Array;
+  decision: number;
+}) {
+  return withCircuitCallTx((callTx) => callTx.submitAttestation(commitment, policyId, decision));
 }
 
 export async function verifyRealAttestation(commitment: Uint8Array) {
@@ -105,8 +113,16 @@ export async function verifyRealAttestation(commitment: Uint8Array) {
   ]);
   const publicDataProvider = indexerPublicDataProvider(config.indexer, config.indexerWS);
   const states = await getPublicStates(publicDataProvider, config.contractAddress);
-  const contractPath = "../../../contracts/managed/kaelix-guard/contract/index.js";
-  const kaelix = (await import(contractPath)) as {
+  const contractFile = path.resolve(
+    process.cwd(),
+    "contracts",
+    "managed",
+    "kaelix-guard",
+    "contract",
+    "index.js",
+  );
+  const moduleUrl = pathToFileURL(contractFile).href;
+  const kaelix = (await import(/* webpackIgnore: true */ moduleUrl)) as {
     ledger(state: unknown): {
       attestations: {
         member(key: Uint8Array): boolean;
@@ -131,33 +147,5 @@ export async function verifyRealAttestation(commitment: Uint8Array) {
 }
 
 export async function revokeRealAttestation(commitment: Uint8Array) {
-  const config = readRealClientConfig({ requireWallet: true });
-  const walletSeed = config.walletSeed;
-
-  if (!walletSeed) {
-    throw new Error("MIDNIGHT_WALLET_SEED is required for server-side Midnight transactions.");
-  }
-
-  assertSupportedNodeRuntime();
-  const [{ createCircuitCallTxInterface }, { createProviders, createWallet, loadCompiledContract }] =
-    await Promise.all([
-      import("@midnight-ntwrk/midnight-js-contracts"),
-      import("../../../scripts/midnight/utils"),
-    ]);
-  const walletContext = await createWallet(walletSeed, config);
-
-  try {
-    const providers = await createProviders(walletContext, config);
-    const compiledContract = await loadCompiledContract(config);
-    const callTx = createCircuitCallTxInterface(
-      providers as never,
-      compiledContract as never,
-      config.contractAddress,
-      "kaelixGuardState",
-    );
-
-    return callTx.revokeAttestation(commitment);
-  } finally {
-    await walletContext.wallet.stop();
-  }
+  return withCircuitCallTx((callTx) => callTx.revokeAttestation(commitment));
 }
