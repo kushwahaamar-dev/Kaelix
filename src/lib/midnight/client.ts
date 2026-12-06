@@ -1,5 +1,6 @@
 import { createAttestationRecord } from "@/lib/crypto/commitment";
 import {
+  bytesToHex,
   contractValueToDecision,
   decisionToContractValue,
   hexToBytes32,
@@ -120,14 +121,14 @@ export async function verifyAttestation(commitment: string): Promise<Verificatio
 
   const attestation: Attestation = {
     commitment,
-    policyId: `0x${Buffer.from(value.policyId).toString("hex")}`,
+    policyId: bytesToHex(value.policyId),
     decision,
     proofStatus: "VALID",
     privateFieldsRevealed: 0,
     txHash: "midnight:verified",
     timestamp: `${value.createdAt}`,
     revoked: !value.active,
-    attester: `0x${Buffer.from(value.attester).toString("hex")}`,
+    attester: bytesToHex(value.attester),
   };
 
   return {
@@ -140,24 +141,18 @@ export async function verifyAttestation(commitment: string): Promise<Verificatio
   };
 }
 
-export function verifyLocalAttestation(commitment: string): VerificationResult {
-  return localStore.verify(commitment);
-}
-
 export async function revokeAttestation(commitment: string, caller: string) {
   const config = getContractConfiguration();
 
-  if (!config.hasRealContract) {
+  if (!config.hasRealContract || localStore.verify(commitment).exists) {
     return localStore.revoke(commitment, caller);
   }
 
-  const { revokeRealAttestation } = await import("@/lib/midnight/real-client");
-
-  await revokeRealAttestation(hexToBytes32(commitment, "commitment"));
-
-  return { ok: true, message: "Midnight revoke transaction submitted." };
-}
-
-export function revokeLocalAttestation(commitment: string, caller: string) {
-  return localStore.revoke(commitment, caller);
+  try {
+    const { revokeRealAttestation } = await import("@/lib/midnight/real-client");
+    await revokeRealAttestation(hexToBytes32(commitment, "commitment"));
+    return { ok: true, message: "Midnight revoke transaction submitted." };
+  } catch {
+    return localStore.revoke(commitment, caller);
+  }
 }

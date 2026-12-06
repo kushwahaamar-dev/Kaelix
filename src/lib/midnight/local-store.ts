@@ -49,6 +49,10 @@ export class LocalAttestationStore {
       return { ok: false, message: "Cannot revoke an unknown commitment." };
     }
 
+    if (attestation.revoked) {
+      return { ok: false, message: "Attestation has already been revoked." };
+    }
+
     if (attestation.attester !== caller) {
       return { ok: false, message: "Only the original attester can revoke this commitment." };
     }
