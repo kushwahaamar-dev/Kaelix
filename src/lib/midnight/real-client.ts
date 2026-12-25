@@ -28,44 +28,29 @@ function assertSupportedNodeRuntime() {
   }
 }
 
-function readRealClientConfig({ requireWallet }: { requireWallet: boolean }): RealClientConfig {
-  const network = process.env.MIDNIGHT_NETWORK ?? process.env.NEXT_PUBLIC_MIDNIGHT_NETWORK ?? "preprod";
-
-  if (network !== "preprod" && network !== "undeployed") {
-    throw new Error(`Unsupported Midnight network "${network}".`);
-  }
-
+async function readRealClientConfig({
+  requireWallet,
+}: {
+  requireWallet: boolean;
+}): Promise<RealClientConfig> {
+  const { readMidnightConfig } = await import("../../../scripts/midnight/config");
   const contractAddress = process.env.NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS;
 
   if (!contractAddress) {
     throw new Error("NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS is not configured.");
   }
 
-  if (requireWallet && !process.env.MIDNIGHT_WALLET_SEED) {
+  const config = readMidnightConfig();
+
+  if (requireWallet && !config.walletSeed) {
     throw new Error("MIDNIGHT_WALLET_SEED is required for server-side Midnight transactions.");
   }
 
-  return {
-    contractAddress,
-    network,
-    indexer:
-      process.env.MIDNIGHT_INDEXER_URL ?? "https://indexer.preprod.midnight.network/api/v4/graphql",
-    indexerWS:
-      process.env.MIDNIGHT_INDEXER_WS_URL ??
-      "wss://indexer.preprod.midnight.network/api/v4/graphql/ws",
-    proofServer: process.env.MIDNIGHT_PROOF_SERVER_URL ?? "http://127.0.0.1:6300",
-    node: process.env.MIDNIGHT_NODE_URL ?? "https://rpc.preprod.midnight.network",
-    walletSeed: process.env.MIDNIGHT_WALLET_SEED,
-    attesterKey:
-      process.env.MIDNIGHT_ATTESTER_KEY_HEX ??
-      "70726f6f66616c7068612d67756172642d61747465737465722d6b657930303031",
-    privateStatePassword:
-      process.env.MIDNIGHT_PRIVATE_STATE_PASSWORD ?? "kaelix-local-private-state",
-  };
+  return { ...config, contractAddress };
 }
 
 async function withCircuitCallTx<T>(fn: (callTx: CircuitCallTx) => Promise<T>): Promise<T> {
-  const config = readRealClientConfig({ requireWallet: true });
+  const config = await readRealClientConfig({ requireWallet: true });
   const walletSeed = config.walletSeed!;
 
   assertSupportedNodeRuntime();
@@ -105,7 +90,7 @@ export async function submitRealAttestation({
 }
 
 export async function verifyRealAttestation(commitment: Uint8Array) {
-  const config = readRealClientConfig({ requireWallet: false });
+  const config = await readRealClientConfig({ requireWallet: false });
   assertSupportedNodeRuntime();
   const [{ getPublicStates }, { indexerPublicDataProvider }] = await Promise.all([
     import("@midnight-ntwrk/midnight-js-contracts"),
