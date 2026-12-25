@@ -40,7 +40,7 @@ async function readRealClientConfig({
     throw new Error("NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS is not configured.");
   }
 
-  const config = readMidnightConfig();
+  const config = readMidnightConfig({ requireSecrets: requireWallet });
 
   if (requireWallet && !config.walletSeed) {
     throw new Error("MIDNIGHT_WALLET_SEED is required for server-side Midnight transactions.");

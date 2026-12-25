@@ -54,7 +54,7 @@ function requireEnv(name: string): string {
   return value;
 }
 
-export function readMidnightConfig(): MidnightScriptConfig {
+export function readMidnightConfig({ requireSecrets = true } = {}): MidnightScriptConfig {
   const network = readNetwork();
   const preset = defaults[network];
 
@@ -65,7 +65,11 @@ export function readMidnightConfig(): MidnightScriptConfig {
     node: process.env.MIDNIGHT_NODE_URL ?? preset.node,
     proofServer: process.env.MIDNIGHT_PROOF_SERVER_URL ?? preset.proofServer,
     walletSeed: process.env.MIDNIGHT_WALLET_SEED,
-    attesterKey: requireEnv("MIDNIGHT_ATTESTER_KEY_HEX"),
-    privateStatePassword: requireEnv("MIDNIGHT_PRIVATE_STATE_PASSWORD"),
+    attesterKey: requireSecrets
+      ? requireEnv("MIDNIGHT_ATTESTER_KEY_HEX")
+      : (process.env.MIDNIGHT_ATTESTER_KEY_HEX ?? ""),
+    privateStatePassword: requireSecrets
+      ? requireEnv("MIDNIGHT_PRIVATE_STATE_PASSWORD")
+      : (process.env.MIDNIGHT_PRIVATE_STATE_PASSWORD ?? ""),
   };
 }
