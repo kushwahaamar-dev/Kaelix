@@ -70,10 +70,15 @@ export async function submitAttestation(
       message: "Midnight attestation transaction submitted.",
       txHash: JSON.stringify(tx),
     };
-  } catch {
+  } catch (error) {
+    console.error("Midnight attestation submit failed, using local store:", error);
+
+    const local = submitToLocalStore(input);
+
     return {
       mode: "demo",
-      ...submitToLocalStore(input),
+      ...local,
+      message: `Midnight submission failed; stored locally only. ${local.message}`,
     };
   }
 }
@@ -152,7 +157,8 @@ export async function revokeAttestation(commitment: string, caller: string) {
     const { revokeRealAttestation } = await import("@/lib/midnight/real-client");
     await revokeRealAttestation(hexToBytes32(commitment, "commitment"));
     return { ok: true, message: "Midnight revoke transaction submitted." };
-  } catch {
+  } catch (error) {
+    console.error("Midnight revoke failed, using local store:", error);
     return localStore.revoke(commitment, caller);
   }
 }

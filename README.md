@@ -164,6 +164,7 @@ MIDNIGHT_NETWORK=undeployed
 MIDNIGHT_WALLET_SEED=
 MIDNIGHT_ATTESTER_KEY_HEX=
 MIDNIGHT_PRIVATE_STATE_PASSWORD=replace-with-a-strong-local-password
+REVOKE_API_TOKEN=
 MIDNIGHT_NODE_URL=http://127.0.0.1:9944
 MIDNIGHT_INDEXER_URL=http://127.0.0.1:8088/api/v3/graphql
 MIDNIGHT_INDEXER_WS_URL=ws://127.0.0.1:8088/api/v3/graphql/ws
@@ -225,6 +226,8 @@ For real Midnight Preprod mode, you need:
 8. **Private state password**
    - Set `MIDNIGHT_PRIVATE_STATE_PASSWORD` to a strong local password.
    - This protects local Midnight private state storage.
+   - `MIDNIGHT_ATTESTER_KEY_HEX` and `MIDNIGHT_PRIVATE_STATE_PASSWORD` have no defaults. Midnight scripts and real-contract mode fail if they are unset.
+   - Set `REVOKE_API_TOKEN` to a random secret. With a contract configured, `POST /api/attestations/revoke` requires `Authorization: Bearer <token>` and refuses all requests if it is unset.
 
 No OpenAI, Anthropic, Gemini, Pinecone, Supabase, or hosted database API key is required for the core hackathon demo.
 

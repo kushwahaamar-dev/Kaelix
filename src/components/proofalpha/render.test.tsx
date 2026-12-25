@@ -47,4 +47,39 @@ describe("Kaelix UI components", () => {
     expect(screen.getByText("Wallet balance")).toBeInTheDocument();
     expect(screen.queryByText("31%")).not.toBeInTheDocument();
   });
+
+  it("shows the revoked state without leaking private policy values", () => {
+    const { container } = render(
+      <VerifierCard
+        policy={{ ...conservativePolicy, maxHighRiskExposure: 7391 }}
+        verification={{
+          exists: true,
+          active: false,
+          attestation: { ...approvedAttestation, revoked: true },
+          message: "Attestation exists, but it has been revoked.",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("No valid attestation")).toBeInTheDocument();
+    expect(screen.getByText("Attestation exists, but it has been revoked.")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("7391");
+  });
+
+  it("shows the not-found message when no attestation exists", () => {
+    render(
+      <VerifierCard
+        policy={conservativePolicy}
+        verification={{
+          exists: false,
+          active: false,
+          attestation: null,
+          message: "No public attestation exists for this commitment.",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("No valid attestation")).toBeInTheDocument();
+    expect(screen.getByText("No public attestation exists for this commitment.")).toBeInTheDocument();
+  });
 });

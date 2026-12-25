@@ -44,6 +44,16 @@ function readNetwork(): MidnightNetwork {
   throw new Error(`Unsupported MIDNIGHT_NETWORK "${value}". Use "preprod" or "undeployed".`);
 }
 
+function requireEnv(name: string): string {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} is required. Set it in .env.local; there is no default.`);
+  }
+
+  return value;
+}
+
 export function readMidnightConfig(): MidnightScriptConfig {
   const network = readNetwork();
   const preset = defaults[network];
@@ -55,10 +65,7 @@ export function readMidnightConfig(): MidnightScriptConfig {
     node: process.env.MIDNIGHT_NODE_URL ?? preset.node,
     proofServer: process.env.MIDNIGHT_PROOF_SERVER_URL ?? preset.proofServer,
     walletSeed: process.env.MIDNIGHT_WALLET_SEED,
-    attesterKey:
-      process.env.MIDNIGHT_ATTESTER_KEY_HEX ??
-      "70726f6f66616c7068612d67756172642d61747465737465722d6b657930303031",
-    privateStatePassword:
-      process.env.MIDNIGHT_PRIVATE_STATE_PASSWORD ?? "kaelix-local-private-state",
+    attesterKey: requireEnv("MIDNIGHT_ATTESTER_KEY_HEX"),
+    privateStatePassword: requireEnv("MIDNIGHT_PRIVATE_STATE_PASSWORD"),
   };
 }

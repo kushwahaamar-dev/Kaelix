@@ -21,7 +21,7 @@ type CircuitCallTx = {
 function assertSupportedNodeRuntime() {
   const major = Number(process.versions.node.split(".")[0]);
 
-  if (major > 22) {
+  if (major < 20 || major > 22) {
     throw new Error(
       `Midnight SDK transactions currently require Node 20-22. Current runtime is ${process.version}.`,
     );
